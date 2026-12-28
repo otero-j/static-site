@@ -1,5 +1,6 @@
 from enum import Enum
 from leafnode import LeafNode
+import re
 
 class TextType(Enum):
     TEXT = "text"
@@ -48,3 +49,19 @@ def text_node_to_html_node(text_node):
         )
 
     raise ValueError(f"Invalid TextType: {text_node.text_type}")
+
+
+def extract_markdown_images(text):
+    # Capture the image's alt text and URL.
+    image_pattern = r"!\[([^\[\]]*)\]\(([^\(\)]*)\)"
+
+    # Return all matches as (alt_text, URL) tuples.
+    return re.findall(image_pattern, text)
+
+
+def extract_markdown_links(text):
+    # Capture link text and URL, excluding image syntax.
+    link_pattern = r"(?<!!)\[([^\[\]]*)\]\(([^\(\)]*)\)"
+
+    # Return all matches as (anchor_text, URL) tuples.
+    return re.findall(link_pattern, text)

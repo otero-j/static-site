@@ -1,5 +1,11 @@
 import unittest
-from textnode import TextNode, TextType, text_node_to_html_node
+from textnode import (
+    TextNode,
+    TextType,
+    text_node_to_html_node,
+    extract_markdown_images,
+    extract_markdown_links
+)
 
 
 class TestTextNode(unittest.TestCase):
@@ -79,6 +85,90 @@ class TestTextNode(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             text_node_to_html_node(node)
+
+    # Extract a single Markdown image.
+    def test_extract_markdown_images(self):
+        matches = extract_markdown_images(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png)"
+        )
+        self.assertListEqual(
+            [("image", "https://i.imgur.com/zjjcJKZ.png")],
+            matches
+        )
+
+    # Extract multiple images from the same string.
+    def test_extract_multiple_markdown_images(self):
+        text = (
+            "![cat](cat.png) and "
+            "![dog](dog.png)"
+        )
+        matches = extract_markdown_images(text)
+
+        self.assertEqual(
+            [("cat", "cat.png"), ("dog", "dog.png")],
+            matches
+        )
+
+    # Return an empty list when no images exist.
+    def test_extract_no_markdown_images(self):
+        matches = extract_markdown_images("Just some regular text.")
+        self.assertEqual([], matches)
+
+    # Extract a single Markdown link.
+    def test_extract_markdown_links(self):
+        matches = extract_markdown_links(
+            "This is text with a link [to boot dev](https://www.boot.dev)"
+        )
+        self.assertListEqual(
+            [("to boot dev", "https://www.boot.dev")],
+            matches
+        )
+
+    # Extract multiple links from the same string.
+    def test_extract_multiple_markdown_links(self):
+        text = (
+            "[Boot.dev](https://www.boot.dev) and "
+            "[YouTube](https://www.youtube.com)"
+        )
+        matches = extract_markdown_links(text)
+
+        self.assertEqual(
+            [
+                ("Boot.dev", "https://www.boot.dev"),
+                ("YouTube", "https://www.youtube.com")
+            ],
+            matches
+        )
+
+    # Return an empty list when no links exist.
+    def test_extract_no_markdown_links(self):
+        matches = extract_markdown_links("Just some regular text.")
+        self.assertEqual([], matches)
+
+    # Images must not accidentally be extracted as regular links.
+    def test_extract_links_excludes_images(self):
+        text = (
+            "![cat](cat.png) and "
+            "[Google](https://google.com)"
+        )
+        matches = extract_markdown_links(text)
+
+        self.assertEqual(
+            [("Google", "https://google.com")],
+            matches
+        )
+
+    # An image can have empty alt text.
+    def test_extract_image_empty_alt_text(self):
+        matches = extract_markdown_images("![](image.png)")
+        self.assertEqual([("", "image.png")], matches)
+
+    # A link can have empty anchor text.
+    def test_extract_link_empty_anchor_text(self):
+        matches = extract_markdown_links("[](https://google.com)")
+        self.assertEqual([("", "https://google.com")], matches)
+
+
 
 if __name__ == "__main__":
     unittest.main()
